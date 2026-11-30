@@ -169,10 +169,14 @@ test("oversized rendered comments fall back to a compact artifact-linked report"
 
 test("comment publisher concurrency is scoped to the source repository and head branch", () => {
   const workflow = readFileSync(resolve(import.meta.dirname, "../../.github/workflows/skillspector-comment.yml"), "utf8");
-  const group = workflow.match(/^concurrency:\n\s+group: (.+)$/m)?.[1];
-  assert.ok(group.includes("github.event.workflow_run.head_repository.full_name"));
-  assert.ok(group.includes("github.event.workflow_run.head_branch"));
-  assert.match(workflow, /^concurrency:\n(?:\s+.+\n)*?\s+cancel-in-progress: false\n\s+queue: max$/m);
+  const lines = workflow.split("\n");
+  const start = lines.indexOf("concurrency:") + 1;
+  const end = lines.findIndex((line, i) => i >= start && !line.startsWith("  "));
+  const settings = Object.fromEntries(lines.slice(start, end).map((line) => line.trim().split(/: (.*)/s, 2)));
+  assert.ok(settings.group.includes("github.event.workflow_run.head_repository.full_name"));
+  assert.ok(settings.group.includes("github.event.workflow_run.head_branch"));
+  assert.equal(settings["cancel-in-progress"], "false");
+  assert.equal(settings.queue, "max");
 });
 
 function publisher(t, { stale = false, foreign = false, existing = true, fork = false, wrongRun = false, invalid = false, large = false } = {}) {
