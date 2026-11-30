@@ -4,7 +4,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { changedSkills, rebaseSarif, summarize } from "../scan-skillspector.mjs";
+import { advisorySarif, changedSkills, rebaseSarif, summarize } from "../scan-skillspector.mjs";
 import comment from "../skillspector-comment.cjs";
 
 const skill = "example/skills/demo";
@@ -42,6 +42,26 @@ test("SARIF locations are rebased per skill, including related locations", () =>
       { physicalLocation: { artifactLocation: { uri } } },
     ] }] }] }, skill));
   }
+});
+
+test("native advisory SARIF downgrades findings without mutating detailed SARIF", () => {
+  const sarif = { runs: [{ tool: { driver: { rules: [
+    { id: "AE1", properties: { "security-severity": "8.0", tags: ["security"] } },
+    { id: "INFO", properties: { tags: ["note"] } },
+  ] } }, results: [
+    { ruleId: "AE1", level: "error", properties: { severity: "HIGH", "security-severity": "8.0" } },
+    { ruleId: "INFO", level: "note", properties: { severity: "INFO" } },
+  ] }] };
+
+  const native = advisorySarif(sarif);
+
+  assert.equal(native.runs[0].results[0].level, "warning");
+  assert.equal(native.runs[0].results[1].level, "warning");
+  assert.equal("security-severity" in native.runs[0].tool.driver.rules[0].properties, false);
+  assert.equal("security-severity" in native.runs[0].results[0].properties, false);
+  assert.equal(native.runs[0].tool.driver.rules[0].properties.tags[0], "security");
+  assert.equal(sarif.runs[0].results[0].level, "error");
+  assert.equal(sarif.runs[0].results[0].properties["security-severity"], "8.0");
 });
 
 test("comment shows severity, exact source lines, partial coverage and bounded findings", () => {

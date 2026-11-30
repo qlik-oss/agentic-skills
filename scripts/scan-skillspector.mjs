@@ -55,6 +55,20 @@ export function rebaseSarif(sarif, skill) {
   return sarif.runs;
 }
 
+export function advisorySarif(sarif) {
+  const advisory = structuredClone(sarif);
+  for (const run of advisory.runs) {
+    for (const rule of run.tool?.driver?.rules ?? []) {
+      if (rule.properties) delete rule.properties["security-severity"];
+    }
+    for (const result of run.results ?? []) {
+      result.level = "warning";
+      if (result.properties) delete result.properties["security-severity"];
+    }
+  }
+  return advisory;
+}
+
 export function scan({ base, head, output, scanner }) {
   mkdirSync(output, { recursive: true });
   const ancestor = execFileSync("git", ["merge-base", base, head], { encoding: "utf8" }).trim();
@@ -94,7 +108,9 @@ export function scan({ base, head, output, scanner }) {
   if (sarif.runs.length) {
     writeFileSync(resolve(output, "results.sarif"), JSON.stringify(sarif));
     // GitHub accepts at most 20 runs per SARIF file. Keep the full artifact regardless.
-    if (sarif.runs.length <= 20) writeFileSync(resolve(output, "native.sarif"), JSON.stringify(sarif));
+    if (sarif.runs.length <= 20) {
+      writeFileSync(resolve(output, "native.sarif"), JSON.stringify(advisorySarif(sarif)));
+    }
   }
   console.log(`SkillSpector: ${skills.length} changed skills; ${summary.skills.filter((s) => s.error).length} scan errors.`);
 }
