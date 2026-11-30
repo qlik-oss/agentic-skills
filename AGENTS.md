@@ -50,8 +50,11 @@ The repo’s automated validation is intentionally scoped to the relevant repo p
 - Claude plugin validation is defined in `.github/workflows/validate-claude-plugin.yml`.
 - Portable package and selection validation is defined in `.github/workflows/validate-agent-plugins.yml`. This workflow uses category-independent paths (`*/skills/**`, `*/plugin.json`, `*/.claude-plugin/**` and package notices), both catalogues and packaging tooling. Answers skill changes can trigger it, but Answers remains excluded from plugin membership.
 - Skill lint remains advisory in `.github/workflows/lint-skills.yml`.
+- SkillSpector is advisory in `.github/workflows/skillspector.yml`, with a
+  default-branch-only publisher in `.github/workflows/skillspector-comment.yml`.
+  It scans changed skills without LLMs; see CONTRIBUTING.md for reporting and permissions.
 
-These are not required status checks in branch protection: a failure is shown on the PR but does not block merging, so reviewers should treat a failing check as blocking.
+These are not required status checks in branch protection: a failure is shown on the PR but does not block merging, so reviewers should treat a failing validation as blocking. Skill lint and SkillSpector are advisory exceptions, not merge gates.
 
 Do not widen those workflows unless the repo policy explicitly changes.
 

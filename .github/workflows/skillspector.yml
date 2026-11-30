@@ -1,0 +1,77 @@
+name: SkillSpector advisory
+
+on:
+  pull_request:
+    paths:
+      - "*/skills/**"
+      - "scripts/scan-skillspector.mjs"
+      - "scripts/skillspector-comment.cjs"
+      - "scripts/test/skillspector.test.mjs"
+      - ".github/workflows/skillspector*.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Static changed-skill scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0d8abe699bfb85fec6de9f7adb5ae17292296ff # v6
+        with:
+          version: "0.13.6"
+          enable-cache: false
+      - name: Install pinned SkillSpector
+        env:
+          SCANNER_REV: aadffa3c4284877924df1b63e559ec3e8318281c # 2.13.7
+        run: |
+          git clone --quiet https://github.com/NVIDIA/SkillSpector.git "$RUNNER_TEMP/SkillSpector"
+          git -C "$RUNNER_TEMP/SkillSpector" checkout --detach "$SCANNER_REV"
+          uv sync --project "$RUNNER_TEMP/SkillSpector" --frozen --no-dev --python 3.12
+      - name: Scan changed skills (advisory)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node scripts/scan-skillspector.mjs "$BASE_SHA" "$HEAD_SHA" \
+            "$RUNNER_TEMP/skillspector-report" "$RUNNER_TEMP/SkillSpector/.venv/bin/skillspector"
+      - name: Save detailed report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: skillspector-report
+          path: ${{ runner.temp }}/skillspector-report/
+          retention-days: 14
+          if-no-files-found: warn
+
+  sarif:
+    name: Native SARIF
+    needs: scan
+    if: always() && needs.scan.result == 'success' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      # This job only processes data; never check out or execute PR code here.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: skillspector-report
+          path: report
+      - name: Upload SARIF
+        if: hashFiles('report/native.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@945b7d9e1ef2ede408e4a42d45f0579c33fc53ec # v3
+        with:
+          sarif_file: report/native.sarif
+          category: skillspector-changed-skills
+          ref: refs/pull/${{ github.event.pull_request.number }}/head
+          sha: ${{ github.event.pull_request.head.sha }}

@@ -56,4 +56,7 @@ Support coverage is determined by applicable Qlik terms and any notice in a skil
 
 Review a skill before use. Skills may call tools, read or write files, run scripts or fetch documentation, and each skill describes what it needs. Grant only the permissions the task requires.
 
+Changed skills receive an advisory static SkillSpector report on PRs. Findings
+and coverage gaps need human review; see [reporting and permissions](CONTRIBUTING.md#skillspector-advisory-review).
+
 Report security issues privately to `security@qlik.com` with the subject `[Agent Skills] Vulnerability Report`.
