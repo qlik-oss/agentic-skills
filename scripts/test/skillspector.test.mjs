@@ -172,7 +172,7 @@ test("comment publisher concurrency is scoped to the source repository and head 
   const group = workflow.match(/^concurrency:\n\s+group: (.+)$/m)?.[1];
   assert.ok(group.includes("github.event.workflow_run.head_repository.full_name"));
   assert.ok(group.includes("github.event.workflow_run.head_branch"));
-  assert.match(workflow, /cancel-in-progress: false/);
+  assert.match(workflow, /^concurrency:\n(?:\s+.+\n)*?\s+cancel-in-progress: false\n\s+queue: max$/m);
 });
 
 function publisher(t, { stale = false, foreign = false, existing = true, fork = false, wrongRun = false, invalid = false, large = false } = {}) {
