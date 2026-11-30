@@ -15,10 +15,10 @@ compatibility: Requires a Qlik Cloud tenant with the Qlik MCP server connected (
 metadata:
   author: nabeel-oz
   version: 1.4.2
-  provenance: qlik
+  provenance: community
   tags:
     - qlik
-    - qlik-contributed
+    - community-contributed
     - mcp
     - analytics
     - governance

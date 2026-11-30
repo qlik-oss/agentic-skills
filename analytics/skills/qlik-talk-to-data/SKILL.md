@@ -14,10 +14,10 @@ license: Apache-2.0
 metadata:
   author: ybl74
   version: "1.0.2"
-  provenance: qlik
+  provenance: community
   tags:
     - qlik
-    - qlik-contributed
+    - community-contributed
     - mcp
     - query
     - talk-to-data

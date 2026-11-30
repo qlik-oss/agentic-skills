@@ -5,10 +5,10 @@ license: Apache-2.0
 metadata:
   author: nabeel-oz
   version: 1.6.3
-  provenance: qlik
+  provenance: community
   tags:
     - qlik
-    - qlik-contributed
+    - community-contributed
     - load-script
     - qvs
     - etl

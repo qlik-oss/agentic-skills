@@ -32,6 +32,16 @@ corepack pnpm run test:scripts
 - New skills, fully deleted skills, and `template/` are exempt.
 - Rollbacks roll forward: revert the content, but set a version above the current one on `main`.
 
+## Contribution provenance
+
+Every skill must set `metadata.provenance` to `qlik` or `community` and include the matching `qlik-contributed` or `community-contributed` tag. `validate:spec` checks that the field and tag agree; agents and reviewers must also check that the classification is factually correct.
+
+- For an existing skill, preserve its established origin across moves and package changes. Check the path and metadata on the merge base or `origin/main`, following renames with Git history when necessary. A skill previously under `community/skills/` remains `community`; moving it into a task-area package does not make it `qlik`.
+- For a new skill, use `qlik` only when the contribution is explicitly identified as Qlik-originated and that classification is confirmed by a Qlik maintainer. Otherwise use `community`.
+- Do not infer `qlik` provenance from the task area, use of Qlik products or APIs, package inclusion, a Qlik-looking username or email address, or GitHub association alone.
+- Check all three representations together: `metadata.provenance`, the contribution tag in `metadata.tags`, and the contribution label in the area README. They must describe the same origin.
+- If the available evidence is missing or conflicting, flag the provenance for maintainer confirmation instead of guessing or silently relabelling it.
+
 ## CI scope
 
 The repo’s automated validation is intentionally scoped to the relevant repo paths.
