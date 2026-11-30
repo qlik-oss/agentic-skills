@@ -11,7 +11,7 @@ license: Apache-2.0
 allowed-tools: qlik_search qlik_get_pipeline_project_details qlik_search_connection_objects
 metadata:
   author: eyalros1
-  version: 1.0.0
+  version: 1.0.1
   tags:
     - qlik
     - data pipeline
