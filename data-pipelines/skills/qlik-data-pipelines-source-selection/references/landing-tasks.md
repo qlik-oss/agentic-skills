@@ -18,12 +18,20 @@ Entered only after the target landing task is known and the user has chosen to s
 
 **Step 1 — Resolve the project.** Use `project-rules`' "Resolving the project ID" procedure, recording `projectId` and `spaceId`. If not resolved, skip to Step 3.
 
-**Step 2 — Resolve the source connection from local bindings.**
-- Search for a file named `bindings.json` under the project folder; if found, use it. Otherwise call `qlik_get_pipeline_project_details` (`objectType: bindings`, `query`: projectId).
-- In the bindings, find the key `"task.<taskId>.sourceConnection"` (`<taskId>` from the landing task's `task.yaml`).
-- Extract the connection reference: the 2nd parameter inside `{{id(connection, <spaceName>.<connectionName>)}}`, formatted `spaceName.connectionName` (e.g. `Default_Data_Space.Microsoft_SQL_Server_test`).
-- Found → call `qlik_search` filtered by the `spaceId` from Step 1, match by connection name to get `connectionId`, go to Step 4.
-- Not found → Step 3.
+**Step 2 — Resolve the source connection from bindings (MANDATORY — never skip to Step 3 without completing this).**
+
+- Search for a file named `bindings.json` under the project folder; if found, use it.
+- Otherwise you MUST call `qlik_get_pipeline_project_details` (`projectId`: the ID from Step 1).
+  If that tool is not loaded in your context, search for and load it first — "not loaded" is not "not available." Do not ask the user which connection to use until this call has   actually been made.
+  The response has two objects: `variables` (the bindings) and `nameToIdMap` (maps `{{id(connection, <space>.<name>)}}` references to connection UUIDs).
+- In the bindings (`variables`), find the key `"task.<taskId>.sourceConnection"` (`<taskId>` from the landing task's `task.yaml`, e.g. `onboarding_landing-lwgf`).
+- Its value is a connection reference of the form `{{id(connection, <spaceName>.<connectionName>)}}` (e.g. `{{id(connection, Default_Data_Space.Microsoft_SQL_Server_test)}}`).
+- Found → resolve the `connectionId`:
+  - If `nameToIdMap` contains that exact reference string, use its value as `connectionId` directly.
+  - Otherwise (e.g. the reference came from a local `bindings.json`), extract `connectionName` (the part after the last `.` in the 2nd parameter) and call `qlik_search` (`resourceType: dataConnection`, `query: connectionName`, `spaceId` from Step 1); match by name to get `connectionId`.
+  - Also collect any `task.<taskId>:<database>$_$<schema>.schema` keys in `variables` — these are the schemas the task is already bound to. Use them as the default `schemaPattern` in Step 4 and mention them to the user.
+  - Go to Step 4.
+- Not found (no `sourceConnection` key for this task) → Step 3.
 
 **Step 3 — Resolve space and connection interactively.**
 - If `spaceId` unknown, ask for space, call `qlik_search` (`resourceType: space`, query: typed text), show only spaces whose `type` is `data`. Show names only; record `spaceId`.

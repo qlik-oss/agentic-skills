@@ -8,7 +8,7 @@ description: >-
   browsing; does not add anything to a task (see source-selection for
   that).
 license: Apache-2.0
-allowed-tools: qlik_search
+allowed-tools: qlik_search qlik_get_pipeline_project_details qlik_search_connection_objects
 metadata:
   author: eyalros1
   version: 1.0.0
@@ -53,7 +53,7 @@ Read-only tenant browsing. Apply `project-rules`' Qlik MCP availability procedur
    - `Target` → keep only results whose `dataConnection.dataSourceId` starts with `reptgt_`.
    - `Both` (or explicit "all connections") → no filtering.
 
-5. **Datasets on a connection** → follow the "Dataset search flow" in `source-selection`'s `references/landing-tasks.md`.
+5. **Datasets** → if the project has exactly one LANDING/LAKE_LANDING/REPLICATION task, treat it as the target task and go straight to the Dataset search flow in `source-selection`'s `references/landing-tasks.md` — do not ask the user to pick a connection. Ask only if there are several candidate tasks.
 
 ## Presentation rules
 

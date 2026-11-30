@@ -35,7 +35,7 @@ When the user asks for the value of a property and that value is a `{{...}}` bin
 1. Search for a file named `bindings.json` under the project folder. If found, search for the variable in it and report the resolved value.
 2. If not found, check Qlik MCP availability (`project-rules` skill).
    - Not available → tell the user the value cannot be resolved locally.
-   - Available → resolve the project ID (`project-rules`' procedure), then call `qlik_get_pipeline_project_details` (`objectType: bindings`, `query`: projectId), search the variable in the returned bindings, and report the resolved value. If the project ID still can't be determined after asking the user, tell them the value cannot be resolved and stop.
+   - Available → resolve the project ID (`project-rules`' procedure), then call `qlik_get_pipeline_project_details` (`query`: the resolved project ID)), search the variable in the returned bindings, and report the resolved value. If the project ID still can't be determined after asking the user, tell them the value cannot be resolved and stop.
 
 ## Empty-value presentation fallback rules
 

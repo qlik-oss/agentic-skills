@@ -38,6 +38,7 @@ These are the rules every other skill in this plugin builds on. This skill is no
 
 - Prefer a fixed-option UI control (e.g. a clickable-choice tool) for questions with a fixed set of options, when the client supports it.
 - For a free-text value with no reasonable fixed options (e.g. a project name), use a single-option prompt with an "Other"/free-text fallback, or plain text if no such control is available.
+- **Resolve before asking.** Never ask the user for a value that a documented procedure in this plugin can resolve from the tenant or project (project ID, space, source connection, bound schema). Run the procedure first; ask only when it genuinely fails.
 
 ## File-editing conventions (apply to every generated or edited project file)
 
