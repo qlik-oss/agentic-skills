@@ -10,7 +10,7 @@ description: >-
 license: Apache-2.0
 metadata:
   author: eyalros1
-  version: 1.0.0
+  version: 1.0.1
   tags:
     - qlik
     - data pipeline
