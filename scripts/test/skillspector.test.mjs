@@ -31,6 +31,34 @@ test("findings exit code is advisory but scanner errors and wrong analysis scope
   assert.throws(() => summarize(skill, { ...report, analysis_completeness: {} }, 0));
 });
 
+test("AE1 adds a Qlik hint only when the parser span matches documented expansion", () => {
+  const file = "references/expansion-order.md";
+  const qlikSkill = "analytics/skills/qlik-dollar-sign-expansion";
+  const prefix = "\u{1F4DD} Qlik syntax:\n`";
+  const source = `${prefix}$(=expr)\` and \`$(shell)\``;
+  const start = Array.from(prefix).length;
+  const diagnostic = { check: "runtime_command_identity", location_precision: "source_span",
+    source_start_offset: start, source_end_offset: start + 8, start_line: 2 };
+  const report = { execution_successful: true, metadata: { llm_requested: false },
+    analysis_completeness: { is_complete: false, status: "partial", coverage_percent: 50,
+      ledger_exceptions: [{ path: file, reason_code: "static_parse_limit", parser_diagnostic: diagnostic }] },
+    issues: [{ severity: "HIGH", id: "AE1", pattern: "Incomplete referenced artifact analysis",
+      location: { file: "SKILL.md", start_line: 30 }, evidence: { target_path: file } }] };
+  const readTarget = (path) => {
+    assert.equal(path, file);
+    return source;
+  };
+  const [coverage] = summarize(qlikSkill, report, 1, readTarget).findings;
+  assert.equal(coverage.severity, "HIGH");
+  assert.deepEqual(coverage.coverageGap, { file, line: 2, hint: "qlik-dollar-sign-expansion" });
+  assert.equal(summarize(skill, report, 1, readTarget).findings[0].coverageGap.hint, undefined);
+  diagnostic.source_start_offset = start + "$(=expr)` and `".length;
+  diagnostic.source_end_offset = diagnostic.source_start_offset + 8;
+  assert.deepEqual(summarize(qlikSkill, report, 1, readTarget).findings[0].coverageGap, { file, line: 2 });
+  report.issues[0].evidence.target_path = "../expansion-order.md";
+  assert.equal(summarize(qlikSkill, report, 1, assert.fail).findings[0].coverageGap, undefined);
+});
+
 test("SARIF locations are rebased per skill, including related locations", () => {
   const location = () => ({ physicalLocation: { artifactLocation: { uri: "references/my%20file.md" } } });
   const runs = rebaseSarif({ runs: [{ results: [{ locations: [location()], relatedLocations: [location()] }] }] }, skill);
@@ -74,10 +102,31 @@ test("comment shows severity, exact source lines, partial coverage and bounded f
   assert.equal((body.match(/Anti-Refusal Statement/g) ?? []).length, 20);
 });
 
-test("coverage findings do not crowd out same-severity source findings", () => {
+test("coverage findings are counted separately and do not crowd out source findings", () => {
   const findings = [...Array(30).fill({ ...finding, rule: "AE1" }), { ...finding, title: "Source finding" }];
   const body = comment.render({ version: 1, skills: [{ ...entry, findings }] }, options);
-  assert.match(body, /Source finding/);
+  assert.match(body, /HIGH: 1, MEDIUM: 0, LOW: 0, INFO: 0, coverage gaps: 30/);
+  assert.match(body, /\| HIGH \| AR2: Source finding \|/);
+  assert.match(body, /\| Coverage gap \| AE1: Referenced file not fully inspected\. \|/);
+  assert.match(body, /not that it confirmed a vulnerability\. Review the affected content manually/);
+  assert.match(body, /Showing 20 of 31/);
+  assert.doesNotMatch(body, /Qlik|HIGH \| AE1/);
+});
+
+test("coverage findings link to the affected file and the original reference", () => {
+  const gap = { file: "references/expansion-order.md", line: 3, hint: "qlik-dollar-sign-expansion" };
+  const findings = [{ ...finding, rule: "AE1", line: 30, coverageGap: gap }, {
+    ...finding, rule: "AE1", coverageGap: { file: "references/other.md" },
+  }];
+  const body = comment.render({ version: 1, skills: [{ ...entry, findings }] }, options);
+  assert.ok(body.includes("likely mistook Qlik `$(=...)` expression syntax for a runtime command"));
+  const fileUrl = `${options.repo}/blob/${options.sha}/${skill}`;
+  assert.ok(body.includes(`${fileUrl}/${gap.file}#L3) (referenced at [${skill}/SKILL.md:30]`));
+  assert.ok(body.includes(`${fileUrl}/references/other.md) (referenced at [${skill}/SKILL.md:3]`));
+  const unsafe = comment.render({ version: 1, skills: [{ ...entry, findings: [{
+    ...findings[0], coverageGap: { ...gap, file: "../elsewhere.md" },
+  }] }] }, options);
+  assert.doesNotMatch(unsafe, /elsewhere\.md|likely mistook/);
 });
 
 test("empty, failed and caveated reports are distinguished from clean complete scans", () => {

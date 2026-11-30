@@ -9,14 +9,15 @@ const escape = (value) => String(value).slice(0, 220)
 const uriSegment = (value) => encodeURIComponent(value)
   .replace(/[!'()*]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
 
-function location(skill, file, line, repo, sha, server) {
+function location(skill, file, line, repo, sha, server, allowFileOnly = false) {
+  const hasLine = Number.isSafeInteger(line) && line > 0;
   if (typeof file !== "string" || !file || file.startsWith("/") || file.includes("\\")
-    || file.split("/").some((part) => part === ".." || part === ".")
-    || !Number.isSafeInteger(line) || line < 1) return "Location unavailable";
+    || file.split("/").some((part) => !part || part === ".." || part === ".")
+    || !(hasLine || (allowFileOnly && line == null))) return "Location unavailable";
   const relative = `${skill}/${file}`;
-  const url = `${server}/${repo}/blob/${sha}/${relative.split("/").map(uriSegment).join("/")}#L${line}`;
+  const url = `${server}/${repo}/blob/${sha}/${relative.split("/").map(uriSegment).join("/")}${hasLine ? `#L${line}` : ""}`;
   if (url.length > 1500) return "Location too long; see artifact";
-  return `[${escape(relative)}:${line}](${url})`;
+  return `[${escape(relative)}${hasLine ? `:${line}` : ""}](${url})`;
 }
 
 function render(summary, { repo, sha, runUrl, server = "https://github.com", sarifStatus }) {
@@ -50,8 +51,11 @@ function render(summary, { repo, sha, runUrl, server = "https://github.com", sar
       findings.push({ ...finding, skill: entry.skill });
     }
   }
+  const otherFindings = findings.filter((finding) => finding.rule !== "AE1");
+  const gapCount = findings.length - otherFindings.length;
+  const totals = SEVERITIES.map((s) => `${s}: ${otherFindings.filter((f) => f.severity === s).length}`).join(", ");
   lines.push(`Skills: **${summary.skills.length}** · scan errors: **${errors}** · incomplete: **${incomplete}** · complete with caveats: **${caveats}**.`,
-    `Findings: **${findings.length}** (${SEVERITIES.map((s) => `${s}: ${findings.filter((f) => f.severity === s).length}`).join(", ")}).`, "");
+    `Findings: **${findings.length}** (${totals}${gapCount ? `, coverage gaps: ${gapCount}` : ""}).`, "");
   if (errors || incomplete || caveats) {
     lines.push("**Coverage caveats:** review the per-skill coverage below and the full JSON ledger. Zero findings does not imply complete analysis.", "");
     lines.push("| Skill | Static coverage |", "| --- | --- |");
@@ -61,12 +65,26 @@ function render(summary, { repo, sha, runUrl, server = "https://github.com", sar
     if (summary.skills.length > 40) lines.push("| More skills | See artifact |");
     lines.push("");
   }
-  findings.sort((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity)
-    || Number(a.rule === "AE1") - Number(b.rule === "AE1"));
+  if (gapCount) {
+    lines.push("**AE1 coverage gaps** mean SkillSpector did not fully inspect a referenced file, not that it confirmed a vulnerability. Review the affected content manually. If valid syntax confused the parser, report it to SkillSpector.", "");
+  }
+  findings.sort((a, b) => Number(a.rule === "AE1") - Number(b.rule === "AE1")
+    || SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity));
   if (findings.length) {
-    lines.push("| Severity | Rule / finding | Location |", "| --- | --- | --- |");
+    lines.push("| Level | Rule / finding | Location |", "| --- | --- | --- |");
     for (const finding of findings.slice(0, 20)) {
-      lines.push(`| ${finding.severity} | ${escape(finding.rule)}: ${escape(finding.title)} | ${location(finding.skill, finding.file, finding.line, repo, sha, server)} |`);
+      const source = location(finding.skill, finding.file, finding.line, repo, sha, server);
+      if (finding.rule === "AE1") {
+        const gap = finding.coverageGap;
+        const target = gap && location(finding.skill, gap.file, gap.line, repo, sha, server, true);
+        const hasTarget = target?.startsWith("[");
+        const where = hasTarget ? `${target} (referenced at ${source})` : source;
+        const hint = hasTarget && gap.hint === "qlik-dollar-sign-expansion"
+          ? " The static parser likely mistook Qlik `$(=...)` expression syntax for a runtime command." : "";
+        lines.push(`| Coverage gap | AE1: Referenced file not fully inspected.${hint} | ${where} |`);
+      } else {
+        lines.push(`| ${finding.severity} | ${escape(finding.rule)}: ${escape(finding.title)} | ${source} |`);
+      }
     }
     if (findings.length > 20) lines.push("", `Showing 20 of ${findings.length}; all findings remain in the artifact. No baseline/suppressions applied.`);
   } else {

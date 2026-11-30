@@ -8,25 +8,56 @@ export function changedSkills(files, hasManifest) {
     .filter((dir) => dir && hasManifest(`${dir}/SKILL.md`)))].sort();
 }
 
-export function summarize(skill, report, exitCode) {
+function summarizeCoverageGap(skill, issue, ledger, readTarget) {
+  const file = issue.evidence?.target_path;
+  if (typeof file !== "string" || file.length > 1024 || /[\\\0-\x1f]/.test(file)
+    || file.split("/").some((part) => !part || part === "." || part === "..")) return;
+  const exceptions = ledger.filter((event) => event?.path === file);
+  const event = exceptions.length === 1 ? exceptions[0] : undefined;
+  const diagnostic = event?.parser_diagnostic;
+  const gap = { file, line: diagnostic?.start_line ?? event?.start_line };
+  const start = diagnostic?.source_start_offset;
+  const end = diagnostic?.source_end_offset;
+  if (readTarget && skill.split("/").at(-1).startsWith("qlik-") && file.endsWith(".md")
+    && event?.reason_code === "static_parse_limit" && diagnostic?.check === "runtime_command_identity"
+    && diagnostic.location_precision === "source_span"
+    && Number.isSafeInteger(start) && Number.isSafeInteger(end) && start >= 0 && end > start) {
+    const source = readTarget(file);
+    if (typeof source === "string") {
+      // SkillSpector reports Python character offsets, not JavaScript UTF-16 offsets.
+      const characters = Array.from(source);
+      if (end <= characters.length && /^\$\(=[^\r\n]+\)$/.test(characters.slice(start, end).join(""))) {
+        gap.hint = "qlik-dollar-sign-expansion";
+      }
+    }
+  }
+  return gap;
+}
+
+export function summarize(skill, report, exitCode, readTarget) {
   if (![0, 1].includes(exitCode) || report.execution_successful !== true
     || report.metadata?.llm_requested !== false || !Array.isArray(report.issues)
     || typeof report.analysis_completeness?.is_complete !== "boolean") {
     throw new Error("Scanner failed or returned an unexpected static report");
   }
   const coverage = report.analysis_completeness;
+  const ledger = Array.isArray(coverage.ledger_exceptions) ? coverage.ledger_exceptions : [];
   return {
     skill,
     status: coverage.status,
     complete: coverage.is_complete,
     coverage: coverage.coverage_percent,
-    findings: report.issues.map((issue) => ({
-      severity: issue.severity,
-      rule: issue.id,
-      title: issue.pattern,
-      file: issue.location?.file,
-      line: issue.location?.start_line,
-    })),
+    findings: report.issues.map((issue) => {
+      const gap = issue.id === "AE1" ? summarizeCoverageGap(skill, issue, ledger, readTarget) : undefined;
+      return {
+        severity: issue.severity,
+        rule: issue.id,
+        title: issue.pattern,
+        file: issue.location?.file,
+        line: issue.location?.start_line,
+        ...(gap && { coverageGap: gap }),
+      };
+    }),
   };
 }
 
@@ -96,7 +127,12 @@ export function scan({ base, head, output, scanner }) {
       `${result.stdout ?? ""}\n${result.stderr ?? ""}\n${result.error?.message ?? ""}`);
     try {
       const report = JSON.parse(readFileSync(jsonFile, "utf8"));
-      const entry = summarize(skill, report, result.status);
+      const entry = summarize(skill, report, result.status, (file) => {
+        const blob = spawnSync("git", ["cat-file", "blob", `${head}:${skill}/${file}`],
+          { encoding: "utf8", maxBuffer: 1024 * 1024 });
+        if (blob.status === 0) return blob.stdout;
+        console.warn(`${skill}: could not confirm the coverage-gap hint from the tracked Markdown file.`);
+      });
       sarif.runs.push(...rebaseSarif(JSON.parse(readFileSync(sarifFile, "utf8")), skill));
       summary.skills[index] = entry;
     } catch (error) {
