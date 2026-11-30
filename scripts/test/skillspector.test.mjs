@@ -153,7 +153,29 @@ test("untrusted findings cannot inject markdown, mentions, HTML or link destinat
   assert.throws(() => comment.render({ version: 1, skills: [{ ...entry, coverage: null }] }, options));
 });
 
-function publisher(t, { stale = false, foreign = false, existing = true, fork = false, wrongRun = false, invalid = false } = {}) {
+const oversized = { ...finding, title: "<".repeat(220), file: `references/${"%".repeat(200)}.md` };
+const oversizedSummary = { version: 1, skills: Array.from({ length: 40 }, (_, i) => ({
+  ...entry, skill: `example/skills/s${i}`, status: "<".repeat(220), findings: Array(20).fill(oversized),
+})) };
+
+test("oversized rendered comments fall back to a compact artifact-linked report", () => {
+  const body = comment.render(oversizedSummary, options);
+  assert.ok(body.length <= comment.MAX_BODY);
+  assert.ok(body.startsWith("<!-- skillspector-advisory -->"));
+  assert.match(body, /Report too large for a PR comment/);
+  assert.ok(body.includes(`${options.runUrl}#artifacts`));
+  assert.doesNotMatch(body, /\| Level \|/);
+});
+
+test("comment publisher concurrency is scoped to the source repository and head branch", () => {
+  const workflow = readFileSync(resolve(import.meta.dirname, "../../.github/workflows/skillspector-comment.yml"), "utf8");
+  const group = workflow.match(/^concurrency:\n\s+group: (.+)$/m)?.[1];
+  assert.ok(group.includes("github.event.workflow_run.head_repository.full_name"));
+  assert.ok(group.includes("github.event.workflow_run.head_branch"));
+  assert.match(workflow, /cancel-in-progress: false/);
+});
+
+function publisher(t, { stale = false, foreign = false, existing = true, fork = false, wrongRun = false, invalid = false, large = false } = {}) {
   const directory = mkdtempSync(join(tmpdir(), "skillspector-"));
   const previous = process.env.REPORT_DIR;
   process.env.REPORT_DIR = directory;
@@ -162,7 +184,7 @@ function publisher(t, { stale = false, foreign = false, existing = true, fork = 
     else process.env.REPORT_DIR = previous;
     rmSync(directory, { recursive: true, force: true });
   });
-  writeFileSync(join(directory, "summary.json"), invalid ? "not JSON" : JSON.stringify({ version: 1, skills: [entry] }));
+  writeFileSync(join(directory, "summary.json"), invalid ? "not JSON" : JSON.stringify(large ? oversizedSummary : { version: 1, skills: [entry] }));
   const mutations = [];
   const warnings = [];
   const pr = { number: 7, state: "open", head: { sha: stale ? "b".repeat(40) : options.sha,
@@ -223,6 +245,14 @@ test("invalid artifacts replace an old advisory with an explicit unavailable rep
   await invoke();
   assert.equal(warnings.length, 1);
   assert.match(mutations[0].body, /report unavailable/);
+});
+
+test("publisher posts the compact fallback when the rendered report is oversized", async (t) => {
+  const { invoke, mutations } = publisher(t, { large: true });
+  await invoke();
+  assert.equal(mutations.length, 1);
+  assert.ok(mutations[0].body.length <= comment.MAX_BODY);
+  assert.match(mutations[0].body, /Report too large for a PR comment/);
 });
 
 test("scan wrapper uses merge-base selection, scrubs credentials and retains scan errors", (t) => {

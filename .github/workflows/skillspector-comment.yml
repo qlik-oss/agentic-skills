@@ -5,9 +5,11 @@ on:
     workflows: ["SkillSpector advisory"]
     types: [completed]
 
-# Serialize publishers so first runs cannot create duplicate comments.
+# Serialize publishers per PR head so first runs cannot create duplicate comments.
+# Scoping by source repository and branch stops unrelated PRs replacing each other's
+# pending publisher; these fields are present even when fork runs omit pull_requests.
 concurrency:
-  group: skillspector-comment
+  group: skillspector-comment-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 
 permissions:

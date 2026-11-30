@@ -120,7 +120,10 @@ links, scan errors and coverage caveats. It lists `AE1` separately as a coverage
 gap: the referenced file was not fully inspected and needs manual review. A
 parser hint is shown when the scan evidence supports one. This presentation
 does not suppress the finding or change its original severity in the detailed
-report. Full JSON, SARIF and logs are retained
+report. If the rendered comment would exceed GitHub's comment size limit, it
+is replaced by a short notice linking to the artifact. Publishers are
+serialised per source repository and head branch, so unrelated PRs do not
+replace each other's pending update. Full JSON, SARIF and logs are retained
 in the linked scan-run artifact for 14 days. The publisher only executes
 default-branch code, treats reports as untrusted data and verifies the open PR's
 head commit and repository through GitHub before posting. It does not use PR

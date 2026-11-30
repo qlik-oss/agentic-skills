@@ -2,6 +2,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const MARKER = "<!-- skillspector-advisory -->";
+// GitHub rejects comment bodies over 65,536 characters; keep headroom.
+const MAX_BODY = 60000;
 const SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"];
 const skillPath = /^[A-Za-z0-9_-]+\/skills\/[A-Za-z0-9_-]+$/;
 const escape = (value) => String(value).slice(0, 220)
@@ -20,10 +22,22 @@ function location(skill, file, line, repo, sha, server, allowFileOnly = false) {
   return `[${escape(relative)}${hasLine ? `:${line}` : ""}](${url})`;
 }
 
-function render(summary, { repo, sha, runUrl, server = "https://github.com", sarifStatus }) {
-  const lines = [MARKER, "### SkillSpector (advisory, static only)", "",
+function render(summary, options) {
+  const body = renderFull(summary, options);
+  if (body.length <= MAX_BODY) return body;
+  return [header(options).join("\n"),
+    "**Report too large for a PR comment.** The rendered findings exceed GitHub's comment size limit; this is not a clean scan.",
+    "Download the linked artifact for the full findings, coverage ledger and SARIF."].join("\n");
+}
+
+function header({ sha, runUrl }) {
+  return [MARKER, "### SkillSpector (advisory, static only)", "",
     `Commit: \`${sha}\`. No LLM analysis; findings are review prompts, not confirmed vulnerabilities.`,
     `[Detailed JSON, SARIF and logs](${runUrl}#artifacts) · [Scan run](${runUrl})`, ""];
+}
+
+function renderFull(summary, { repo, sha, runUrl, server = "https://github.com", sarifStatus }) {
+  const lines = header({ sha, runUrl });
   if (!summary) {
     lines.push("**Scan report unavailable.** Check the run for installation, timeout or artifact errors; this is not a clean scan.");
     return lines.join("\n");
@@ -127,6 +141,7 @@ async function publish({ github, context, core }) {
       core.warning(`Invalid SkillSpector report: ${error.message}`);
       body = render(undefined, options);
     }
+    if (body.length > MAX_BODY) throw new Error("SkillSpector fallback comment exceeds size limit");
     const comments = await github.paginate(github.rest.issues.listComments, {
       owner, repo, issue_number: pr.number, per_page: 100,
     });
@@ -141,4 +156,4 @@ async function publish({ github, context, core }) {
   }
 }
 
-module.exports = { render, publish };
+module.exports = { MAX_BODY, render, publish };
