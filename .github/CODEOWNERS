@@ -1,7 +1,5 @@
-# Base maintainers own everything; community maintainers also review skill areas.
+# Core maintainers own everything, including CI, tooling and docs.
+# Skill reviewers are also requested for any skill folder, whatever its provenance.
+# GitHub uses the last matching rule, so the skills rule repeats the core team.
 *                       @qlik-oss/agentic-skills-maintainers
-/analytics/             @qlik-oss/agentic-skills-maintainers @qlik-oss/agentic-skills-community-maintainers
-/automate/              @qlik-oss/agentic-skills-maintainers @qlik-oss/agentic-skills-community-maintainers
-/embedded-analytics/    @qlik-oss/agentic-skills-maintainers @qlik-oss/agentic-skills-community-maintainers
-/data-pipelines/        @qlik-oss/agentic-skills-maintainers @qlik-oss/agentic-skills-community-maintainers
-/answers/               @qlik-oss/agentic-skills-maintainers @qlik-oss/agentic-skills-community-maintainers
+/*/skills/              @qlik-oss/agentic-skills-maintainers @qlik-oss/agentic-skills-reviewers
