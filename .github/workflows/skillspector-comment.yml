@@ -1,0 +1,52 @@
+name: SkillSpector PR comment
+
+on:
+  workflow_run:
+    workflows: ["SkillSpector advisory"]
+    types: [completed]
+
+# Serialize publishers per PR head so first runs cannot create duplicate comments.
+# Scoping by source repository and branch stops unrelated PRs replacing each other's
+# pending publisher; these fields are present even when fork runs omit pull_requests.
+# queue: max keeps every pending run (up to GitHub's cap of 100), so a stale run that
+# the SHA guard will skip cannot replace the pending run for the current head.
+concurrency:
+  group: skillspector-comment-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+  queue: max
+
+permissions:
+  contents: read
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      # workflow_run uses the default branch. Never check out the PR revision.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Read report artifact
+        id: artifact
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: skillspector-report
+          path: ${{ runner.temp }}/skillspector-report
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+      - name: Update advisory comment
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          REPORT_DIR: ${{ runner.temp }}/skillspector-report
+        with:
+          script: |
+            const { publish } = require('./scripts/skillspector-comment.cjs');
+            await publish({ github, context, core });
