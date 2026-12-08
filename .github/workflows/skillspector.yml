@@ -69,7 +69,7 @@ jobs:
       - name: Upload SARIF
         if: hashFiles('report/native.sarif') != ''
         continue-on-error: true
-        uses: github/codeql-action/upload-sarif@945b7d9e1ef2ede408e4a42d45f0579c33fc53ec # v3
+        uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3
         with:
           sarif_file: report/native.sarif
           category: skillspector-changed-skills
