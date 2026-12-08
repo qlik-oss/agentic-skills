@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- Pin every `@nebula.js/cli` invocation to the tested 7.6.0 release so scaffolding and verification do not execute an unreviewed later package version.
+
 ## 1.0.0
 
 - Initial version.
