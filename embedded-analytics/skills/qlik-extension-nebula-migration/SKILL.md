@@ -13,7 +13,7 @@ license: Apache-2.0
 allowed-tools: read write edit bash
 metadata:
   author: withdave
-  version: 1.0.2
+  version: 1.0.3
   provenance: qlik
   tags:
     - qlik
@@ -73,7 +73,7 @@ Needs the Node.js version that `@nebula.js/cli` requires (24 or newer when this 
 
 ```bash
 node <skill-dir>/scripts/nebula-id.mjs "<original id>"        # prints <nebula-id>
-npx @nebula.js/cli create <nebula-id> --picasso none --pkgm npm
+npx @nebula.js/cli@7.6.0 create <nebula-id> --picasso none --pkgm npm
 ```
 
 Then in the new project:
@@ -162,7 +162,7 @@ Scripts in `scripts/` need only Node.js (no dependencies) and are **read-only: t
 | `check-panel.mjs <project>` | Fails when data targets are declared but the panel has no Data section |
 | `check-compat.mjs <legacy-dir> <project> [--accept-dropped refs] [--json]` | Static drop-in check for the rename decision; says when there is nothing to compare |
 
-`bash` is for these scripts, `npm run`, `zip` and, with approval, `npx @nebula.js/cli`. Network access happens only through npm/npx in the user's project; nothing here calls a tenant.
+`bash` is for these scripts, `npm run`, `zip` and, with approval, `npx @nebula.js/cli@7.6.0`. Network access happens only when npm or that pinned package invocation runs within the user's project; nothing here calls a tenant.
 
 ## Stop and ask
 

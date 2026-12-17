@@ -79,7 +79,7 @@ Do not copy these into a report as current. Re-check them at the source before r
 
 | Fact | Where it appears | Re-check at |
 |---|---|---|
-| `@nebula.js/cli` and stardust versions, Node requirement, `nebula create`/`sense` options, generated files | `packaging-and-deploy.md`, `worked-example.md`, evidence tags in `api-mapping.md` | `npx @nebula.js/cli --version` and `--help`; nebula.js releases on GitHub |
+| `@nebula.js/cli` and stardust versions, Node requirement, `nebula create`/`sense` options, generated files | `packaging-and-deploy.md`, `worked-example.md`, evidence tags in `api-mapping.md` | `npx @nebula.js/cli@7.6.0 --version` and `--help`; nebula.js releases on GitHub |
 | Hook status (`useNavigation` experimental, `useConstraints` deprecated), `galaxy.anything.sense` members | `api-mapping.md`, `app-and-navigation.md`, `selections-and-data.md` | stardust API reference on qlik.dev |
 | Upload limits, blocked file types, roles that can upload or download | `packaging-and-deploy.md`, `check-package.mjs` | Managing extensions help page |
 | CSP entry and header limits, directives, who can add entries | `external-resources.md` | Managing Content Security Policy help page; `qlik csp-origin generate-header` |

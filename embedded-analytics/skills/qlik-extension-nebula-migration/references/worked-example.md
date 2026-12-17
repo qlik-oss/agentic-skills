@@ -81,7 +81,7 @@ The side-by-side id is the original id, split into words, lower-cased, plus `-ne
 
 ```bash
 node scripts/nebula-id.mjs BarList                                  # bar-list-nebula
-npx @nebula.js/cli create bar-list-nebula --picasso none --pkgm npm
+npx @nebula.js/cli@7.6.0 create bar-list-nebula --picasso none --pkgm npm
 cd bar-list-nebula
 # package.json: "sense": "nebula sense --meta src/meta.json --output bar-list-nebula"
 # src/meta.json: { "name": "Nebula Bar list", "icon": "bar-chart-vertical", "preview": "" }
