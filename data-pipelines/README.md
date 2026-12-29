@@ -31,7 +31,7 @@ For other clients, see the [installation guide](../INSTALLATION.md).
 | [qlik-data-pipelines-project-management](skills/qlik-data-pipelines-project-management/SKILL.md) | Qlik | Creating a project or adding a task to one |
 | [qlik-data-pipelines-project-validation](skills/qlik-data-pipelines-project-validation/SKILL.md) | Qlik | Checking a project against the mandatory rules |
 | [qlik-data-pipelines-data-pipeline](skills/qlik-data-pipelines-data-pipeline/SKILL.md) | Qlik | Data pipeline projects and their task types, including Qlik Open Lakehouse |
-| [qlik-data-pipelines-replication](skills/qlik-data-pipelines-replication/SKILL.md) | Qlik | Replication projects, `REPLICATION` and `LAKE_LANDING` tasks |
+| [qlik-data-pipelines-replication](skills/qlik-data-pipelines-replication/SKILL.md) | Qlik | Replication projects, `REPLICATION`, `LAKE_LANDING` and `DISTRIBUTION` tasks |
 | [qlik-data-pipelines-source-selection](skills/qlik-data-pipelines-source-selection/SKILL.md) | Qlik | Choosing sources, tables, views or datasets for a task |
 | [qlik-data-pipelines-transformations](skills/qlik-data-pipelines-transformations/SKILL.md) | Qlik | Table-level and dataset-level transformation rules |
 | [qlik-data-pipelines-scheduling](skills/qlik-data-pipelines-scheduling/SKILL.md) | Qlik | Time-based and event-based schedules |

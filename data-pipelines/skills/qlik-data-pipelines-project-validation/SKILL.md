@@ -9,7 +9,7 @@ description: >-
 license: Apache-2.0
 metadata:
   author: eyalros1
-  version: 1.0.1
+  version: 1.1.0
   provenance: qlik
   tags:
     - qlik
@@ -40,6 +40,7 @@ Validate the project against every rule below and report the results: list the i
 9. **Fixed-choice questions** use a clickable-option control where the client supports it (see `project-rules`).
 10. **Variable values resolved correctly when reported** — any prior report of a property's value followed the `binding-resolution` procedure rather than reading raw placeholders or `qtcp_bindings_definition.json` directly.
 11. **Presentation fallback rules applied** for `taskSchema`, `internalSchema`, `databaseName`, `warehouseName` when previously reported (see `binding-resolution`).
+12. **Distribution rules** (see `replication`) — `DISTRIBUTION` tasks appear only in `DATA_MOVEMENT` projects and have no `schedule.yaml` or  `transformationRules.yaml`. Every `distributionTaskId` is on a `REPLICATION` or `LAKE_LANDING` task and matches the `id` of an existing `DISTRIBUTION` task, and that task's `sourceSelection.yaml` holds every table the dependent task selects.
 
 ## Step 2 — Tool validation
 

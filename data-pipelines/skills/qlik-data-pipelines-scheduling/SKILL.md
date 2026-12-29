@@ -9,7 +9,7 @@ description: >-
 license: Apache-2.0
 metadata:
   author: eyalros1
-  version: 1.0.1
+  version: 1.1.0
   provenance: qlik
   tags:
     - qlik
@@ -51,7 +51,7 @@ Apply `binding-synchronization`'s mandatory gate after any file change — that 
 | LANDING, LAKE_LANDING *(DATA_PIPELINE)* | `TIME_BASED` allowed only if `fullLoadOnly: true`; otherwise no scheduling. No `EVENT_BASED` — see LANDING check below |
 | REPLICATION | `TIME_BASED` allowed unless `applyChanges: true`; if `applyChanges: true` → no scheduling. No `EVENT_BASED` — see REPLICATION check below |
 | LAKE_LANDING *(DATA_MOVEMENT)* | Same rule as LANDING/LAKE_LANDING above, keyed on `fullLoadOnly` — see the `replication` skill |
-| QVD_STORAGE, STREAMING_LAKE_LANDING, REGISTERED_DATA, REPLICATE_LANDING | No scheduling — do not create `schedule.yaml` |
+| QVD_STORAGE, STREAMING_LAKE_LANDING, REGISTERED_DATA, REPLICATE_LANDING, DISTRIBUTION | No scheduling — do not create `schedule.yaml` |
 | TRANSFORM, DATAMART, KNOWLEDGE_MART, FILE_BASED_KNOWLEDGE_MART, LAKEHOUSE_MIRROR, STREAMING_TRANSFORM, LAKEHOUSE_STORAGE | `TIME_BASED` or `EVENT_BASED` — ask the user which |
 
 ### STORAGE event-based eligibility check

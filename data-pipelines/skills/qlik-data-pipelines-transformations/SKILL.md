@@ -9,7 +9,7 @@ description: >-
 license: Apache-2.0
 metadata:
   author: eyalros1
-  version: 1.0.1
+  version: 1.0.2
   provenance: qlik
   tags:
     - qlik
@@ -22,6 +22,8 @@ metadata:
 # Transformation Rules
 
 Applies to both project types.
+
+`DISTRIBUTION` tasks support no transformations — tell the user, and do not create transformation rules for them.
 
 > **Note — duplicated on purpose.** The cross-cutting rules below are copied verbatim into every file-writing skill in this plugin (canonical source: the `project-rules` skill) rather than left as a "see project-rules" cross-reference, because nothing in the Agent Skills spec guarantees `project-rules` loads alongside this skill when it fires. If you change one of these rules, update every copy — `project-rules` lists where they're duplicated.
 

@@ -10,7 +10,7 @@ description: >-
 license: Apache-2.0
 metadata:
   author: eyalros1
-  version: 1.0.1
+  version: 1.1.0
   provenance: qlik
   tags:
     - qlik
@@ -73,7 +73,7 @@ After creating or editing any file below, also apply the `binding-synchronizatio
 - Preferred default: 4 random digits (e.g. `4821`).
 - Alternative, only when explicitly requested: 4-digit sequential numbering (`0001`, `0002`, ...).
 
-**Step 7 — Offer follow-up configuration.** After creation, ask: "Would you like me to: add data sources to this task? (→ `source-selection` skill) / add transformation rules to this task? (→ `transformations` skill) / add a schedule to this task?" — only offer scheduling if the task type supports it per the `scheduling` skill's eligibility table.
+**Step 7 — Offer follow-up configuration.** For a `DISTRIBUTION` task, offer only to add data sources, then follow the `replication` skill's "Adding targets" flow. For every other task type, after creation, ask: "Would you like me to: add data sources to this task? (→ `source-selection` skill) / add transformation rules to this task? (→ `transformations` skill) / add a schedule to this task?" — only offer scheduling if the task type supports it per the `scheduling` skill's eligibility table.
 
 ## When the user asks to add a single task (project already exists)
 

@@ -2,15 +2,16 @@
 name: qlik-data-pipelines-replication
 description: >-
   Domain knowledge for QTCP Replication projects (DATA_MOVEMENT) — the
-  minimal project template, the REPLICATION and LAKE_LANDING task
-  types, their defaults, and their scheduling eligibility. Use for
-  "replicate this database", "set up a replication/CDC task",
-  "point-to-point replication". Invoked by project-management when the
-  project's use case is replication.
+  minimal project template, the REPLICATION, LAKE_LANDING and
+  DISTRIBUTION task types, their defaults, their scheduling eligibility,
+  and adding targets after a DISTRIBUTION task. Use for "replicate this
+  database", "set up a replication/CDC task", "point-to-point
+  replication", "distribute data to several targets". Invoked by
+  project-management when the project's use case is replication.
 license: Apache-2.0
 metadata:
   author: eyalros1
-  version: 1.0.1
+  version: 1.1.0
   provenance: qlik
   tags:
     - qlik
@@ -22,7 +23,7 @@ metadata:
 
 # Replication (DATA_MOVEMENT)
 
-Dedicated domain knowledge for `DATA_MOVEMENT` projects. This is the smaller and simpler of the two project-type domains — it has exactly two task types — so project and task creation stay in this one skill rather than being split further. > **Note — duplicated on purpose.** The cross-cutting rules below are copied verbatim into every file-writing skill in this plugin (canonical source: the `project-rules` skill) rather than left as a "see project-rules" cross-reference, because nothing in the Agent Skills spec guarantees `project-rules` loads alongside this skill when it fires. If you change one of these rules, update every copy — `project-rules` lists where they're duplicated.
+Dedicated domain knowledge for `DATA_MOVEMENT` projects. This is the smaller and simpler of the two project-type domains — it has exactly three task types — so project and task creation stay in this one skill rather than being split further. > **Note — duplicated on purpose.** The cross-cutting rules below are copied verbatim into every file-writing skill in this plugin (canonical source: the `project-rules` skill) rather than left as a "see project-rules" cross-reference, because nothing in the Agent Skills spec guarantees `project-rules` loads alongside this skill when it fires. If you change one of these rules, update every copy — `project-rules` lists where they're duplicated.
 
 ### Cross-cutting file rules (always apply)
 
@@ -42,7 +43,8 @@ Apply `binding-synchronization`'s mandatory gate after any file change — that 
 
 ## Key characteristics
 
-- Task types: `REPLICATION`, `LAKE_LANDING`.
+- Task types: `REPLICATION`, `LAKE_LANDING`, `DISTRIBUTION`. `DISTRIBUTION` exists only in `DATA_MOVEMENT` projects.
+- All three can be created at the main level, reading directly from a source connection. `REPLICATION` and `LAKE_LANDING` can also be created after a `DISTRIBUTION` task.
 - Scheduling is limited to `TIME_BASED`, and only when eligible (see below). `EVENT_BASED` is never available for these task types. Detailed scheduling mechanics live in the `scheduling` skill — this section only states replication's eligibility facts.
 - No `settings.artifactsNaming` in `qtcp_project.yaml` (unlike `DATA_PIPELINE`).
 - No `platformType` question — replication projects skip that entirely.
@@ -60,7 +62,7 @@ properties:
 
 ### `REPLICATION`
 
-Required `settings` fields: `taskSettings.fullLoad`, `taskSettings.applyChanges`, `targetEndpoint.targetConnection`, `targetEndpoint.targetSchema`, `targetEndpoint.targetStorageConnection`.
+Required `settings` fields: `taskSettings.fullLoad`, `taskSettings.applyChanges`, `targetEndpoint.targetConnection`, `targetEndpoint.targetStorageConnection`.
 
 - Always set both `fullLoad: true` and `applyChanges: true` under `settings.taskSettings` by default.
 - Only deviate from this default if the user explicitly specifies different modes; valid modes are `fullLoad`, `applyChanges`, `storeChanges`.
@@ -78,9 +80,52 @@ Required `settings` field: `targetEndpoint.targetConnection`.
 
 **Scheduling eligibility:** `TIME_BASED` is allowed only if the task has `settings.fullLoadOnly: true`; otherwise no scheduling — do not create `schedule.yaml`. `EVENT_BASED` is never available. See the `scheduling` skill for the full workflow.
 
+### `DISTRIBUTION`
+
+Reads from a source connection and feeds the `REPLICATION` and `LAKE_LANDING` tasks created after it.
+
+- No required `settings` fields. The minimal `task.yaml` has `properties` (`name`, `id`, `type: DISTRIBUTION`) only. 
+- Has its own `sourceSelection.yaml`, written like any Landing task's.
+
+**Scheduling eligibility:** none — do not create `schedule.yaml`.
+**Transformations eligibility:** none — do not create `transformationRules.yaml`.
+
+## Tasks after a `DISTRIBUTION` task
+
+A `REPLICATION` or `LAKE_LANDING` task after a `DISTRIBUTION` task is set up like a main-level task of the same type (same `settings`, its own binding variables, the same scheduling eligibility), with two differences:
+
+1. It points back to the `DISTRIBUTION` task through `settings.distributionDependency.distributionTaskId`. The value is the `DISTRIBUTION` task's literal `id`, not a binding variable.
+2. It can select only tables that the `DISTRIBUTION` task holds (see the `source-selection` skill).
+
+One `DISTRIBUTION` task can have several tasks after it, mixing both types.
+
+```yaml
+properties:
+  name: <TaskName>
+  id: <task-id>
+  type: LAKE_LANDING
+settings:
+  targetEndpoint:
+    targetConnection: '{{task.<task-id>.targetConnection}}'
+  distributionDependency:
+    distributionTaskId: <distribution-task-id>
+```
+
+### Adding targets
+
+After creating a `DISTRIBUTION` task and adding its sources, ask: "Would you like to create lake landing or replication tasks after this distribution task?" For each target:
+
+1. Ask which task type to create: replication or lake landing. Do not infer it from the connection.
+2. Ask for a task name and create `task.yaml`.
+3. Do not ask for a target connection. Leave the `targetConnection` variable blank in `qtcp_bindings_definition.json` and tell the user to assign the connection in QTC.
+4. Ask which tables the task should take, and create `sourceSelection.yaml` (`source-selection` skill).
+5. Offer a schedule only if the task is eligible (`scheduling` skill).
+
+Then ask whether to add another target.
+
 ## Source selection and transformations
 
-`REPLICATION` and `LAKE_LANDING` (under `DATA_MOVEMENT`) are both **Landing-style** tasks: they read directly from a data source connection, not from an upstream task. Use the `source-selection` skill's Landing Tasks branch unchanged — no replication-specific fork is needed there. Neither task type uses the `transformations` skill.
+`REPLICATION`, `LAKE_LANDING` (under `DATA_MOVEMENT`) and `DISTRIBUTION` are all **Landing-style** tasks: their `sourceSelection.yaml` names a data source connection, not a `sourceTask` — also for tasks after a `DISTRIBUTION` task. Use the `source-selection` skill's Landing Tasks branch unchanged — no replication-specific fork is needed there. None of these task types uses the `transformations` skill.
 
 ## Binding notes specific to replication
 

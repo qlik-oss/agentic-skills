@@ -9,7 +9,7 @@ license: Apache-2.0
 allowed-tools: qlik_search qlik_get_pipeline_project_details qlik_search_connection_objects
 metadata:
   author: eyalros1
-  version: 1.0.2
+  version: 1.1.0
   provenance: qlik
   tags:
     - qlik
@@ -59,11 +59,11 @@ Read the target task's `task.yaml` and branch strictly by `properties.type` befo
 
 | Task types                                                                                                                                     | Branch                | Reference                               |
 | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | --------------------------------------- |
-| LANDING, LAKE_LANDING, STREAMING_LAKE_LANDING, REPLICATION, REPLICATE_LANDING                                                                  | Landing Tasks         | `references/landing-tasks.md`         |
+| LANDING, LAKE_LANDING, STREAMING_LAKE_LANDING, REPLICATION, REPLICATE_LANDING, DISTRIBUTION                                                    | Landing Tasks         | `references/landing-tasks.md`         |
 | STORAGE, QVD_STORAGE, TRANSFORM, DATAMART, KNOWLEDGE_MART, FILE_BASED_KNOWLEDGE_MART, LAKEHOUSE_STORAGE, LAKEHOUSE_MIRROR, STREAMING_TRANSFORM | Non-Landing Tasks     | `references/non-landing-tasks.md`     |
 | REGISTERED_DATA                                                                                                                                | Registered Data Tasks | `references/registered-data-tasks.md` |
 
-Read the matching reference file and follow it. `REPLICATION`/`REPLICATE_LANDING` (owned by the `replication` skill) and every `DATA_PIPELINE` task type (owned by the `data-pipeline` skill) share the same Landing/Non-Landing/Registered-Data branching here — this skill does not fork by project type.
+Read the matching reference file and follow it. `REPLICATION`/`REPLICATE_LANDING`/`DISTRIBUTION` (owned by the `replication` skill) and every `DATA_PIPELINE` task type (owned by the `data-pipeline` skill) share the same Landing/Non-Landing/Registered-Data branching here — this skill does not fork by project type.
 
 ## Qlik MCP dataset search (Landing Tasks only)
 

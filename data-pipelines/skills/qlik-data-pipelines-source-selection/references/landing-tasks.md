@@ -1,6 +1,8 @@
 # Source selection — Landing Tasks
 
-Applies to: `LANDING`, `LAKE_LANDING`, `STREAMING_LAKE_LANDING`, `REPLICATION`, `REPLICATE_LANDING`.
+Applies to: `LANDING`, `LAKE_LANDING`, `STREAMING_LAKE_LANDING`, `REPLICATION`, `REPLICATE_LANDING`, `DISTRIBUTION`.
+
+If `task.yaml` has `settings.distributionDependency`, follow "Tasks after a DISTRIBUTION task" below instead of asking for tables as described next.
 
 Landing tasks read directly from a data source connection. The user must provide: (1) a data source (the connection), and (2) schema and table names, a pattern, or (when Qlik MCP is available) a partial name to search.
 
@@ -53,6 +55,31 @@ Entered only after the target landing task is known and the user has chosen to s
 **Session memory:** cache `projectId`, `spaceId`, `connectionId` for the session; on later requests skip Steps 1–3 and tell the user: "Using project/space/connection from earlier in this session."
 
 **Rules:** show names only in all lists — never IDs or internal properties. Pass filter text as tool parameters; don't fetch full lists and filter locally. Never fabricate connection or project data.
+
+## Tasks after a DISTRIBUTION task
+
+Applies to `REPLICATION` and `LAKE_LANDING` tasks with `settings.distributionDependency.distributionTaskId`. Read the `sourceSelection.yaml` of the task whose `id` matches it. If it has no sources yet, tell the user to add sources to the `DISTRIBUTION` task first.
+
+Ask the user: "Should this task take all the tables of the distribution task, or only some of them?"
+
+The task has its own binding variables: use `<task-id>` of this task, never the `DISTRIBUTION` task's variables.
+
+**All tables:**
+```yaml
+sourceConnection: '{{task.<task-id>.sourceConnection}}'
+includePatterns:
+  - tablePattern: '%'
+    schemaPattern: '{{task.<task-id>:null$_$%.schemaPattern}}'
+    type: TABLE
+```
+
+Match `type` to what the `DISTRIBUTION` task holds: `TABLE` for tables only, `VIEW` for views only, `TABLE_AND_VIEW` for both.
+
+**Some tables:** offer only tables the `DISTRIBUTION` task holds, and write them as `explicitlySelected` items (template below).
+- It lists tables explicitly → offer those names.
+- It uses patterns → offer only tables that match them. Qlik MCP available → search with the dataset search flow above, resolving the connection from the `DISTRIBUTION` task's `sourceConnection`. Not available → ask for the names and check them against the patterns.
+
+Add this task's `sourceConnection` to `connectionProperties` with the same `type`/`kindId` as the `DISTRIBUTION` task's, when known. Tell the user to assign it the same source connection in QTC.
 
 ## Writing `sourceSelection.yaml`
 
