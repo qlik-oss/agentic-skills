@@ -73,8 +73,6 @@ includePatterns:
     type: TABLE
 ```
 
-Match `type` to what the `DISTRIBUTION` task holds: `TABLE` for tables only, `VIEW` for views only, `TABLE_AND_VIEW` for both.
-
 **Some tables:** offer only tables the `DISTRIBUTION` task holds, and write them as `explicitlySelected` items (template below).
 - It lists tables explicitly → offer those names.
 - It uses patterns → offer only tables that match them. Qlik MCP available → search with the dataset search flow above, resolving the connection from the `DISTRIBUTION` task's `sourceConnection`. Not available → ask for the names and check them against the patterns.

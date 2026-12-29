@@ -85,7 +85,7 @@ Required `settings` field: `targetEndpoint.targetConnection`.
 Reads from a source connection and feeds the `REPLICATION` and `LAKE_LANDING` tasks created after it.
 
 - No required `settings` fields. The minimal `task.yaml` has `properties` (`name`, `id`, `type: DISTRIBUTION`) only. 
-- Has its own `sourceSelection.yaml`, written like any Landing task's.
+- Has its own `sourceSelection.yaml`, written like any Landing task's, but with tables only (`type: TABLE`) — views are not supported.
 
 **Scheduling eligibility:** none — do not create `schedule.yaml`.
 **Transformations eligibility:** none — do not create `transformationRules.yaml`.
